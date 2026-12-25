@@ -159,11 +159,23 @@ class FilterPosition {
         posX, posY + _handleDir * (halfHeight + stem), rotation);
   }
 
+  /// side of the square touch area of a handle: [_resizeClickSize] dp, but
+  /// never more than half of the shorter side of the area, so on small shapes
+  /// the handles don't swallow the body (that made moving start a resize)
+  double handleClickSize(double pixelsInDP) {
+    var shorter = _rounded
+        ? getVisibleRadius() * 2
+        : min(getVisibleWidth().abs(), getVisibleHeight().abs());
+    return min(_resizeClickSize * pixelsInDP,
+        max(_resizeBlockSize * pixelsInDP, shorter / 2));
+  }
+
   Rect getRotationHandleClickRect(double pixelsInDP) {
+    var size = handleClickSize(pixelsInDP);
     return Rect.fromCenter(
         center: getRotationHandlePosition(pixelsInDP),
-        width: _resizeClickSize * pixelsInDP,
-        height: _resizeClickSize * pixelsInDP);
+        width: size,
+        height: size);
   }
 
   /// point the handle is attached to (middle of the top or bottom edge)
@@ -191,8 +203,8 @@ class FilterPosition {
   Rect getResizingAreaClickRect(double pixelsInDP) {
     return Rect.fromCenter(
         center: getResizingAreaPosition(),
-        width: _resizeClickSize * pixelsInDP,
-        height: _resizeClickSize * pixelsInDP);
+        width: handleClickSize(pixelsInDP),
+        height: handleClickSize(pixelsInDP));
   }
 
 

@@ -9,7 +9,8 @@ import 'package:privacyblur/src/utils/image_filter/helpers/filter_result.dart';
 import 'painter_image.dart';
 import 'painter_shape.dart';
 
-enum _Handle { none, resize, rotate }
+/// what the current press-and-hold gesture does, decided once at its start
+enum _Handle { none, move, resize, rotate }
 
 class InteractiveViewerWithScale extends StatefulWidget {
   final TransformationController controller;
@@ -132,18 +133,22 @@ class _InteractiveViewerWithScaleState
     Offset offset = widget.controller.toScene(
       details.localPosition,
     );
-    if (widget.extState.rotateFilterMode) {
-      widget.rotateFilter(offset.dx, offset.dy);
-      return;
-    }
-    if (widget.extState.resizeFilterMode) {
-      widget.changeTopRightOffset(offset.dx, offset.dy);
-      return;
-    }
-    if (widget.extState.hasSelection) {
-      widget.moveFilterPosition(
-          offset.dx - _grabOffset.dx, offset.dy - _grabOffset.dy);
-      return;
+    // one gesture does one thing from start to finish: the mode is the one
+    // picked in onLongPressStart, not the bloc flags, which arrive later and
+    // may still describe a previous gesture
+    switch (_pressedHandle) {
+      case _Handle.rotate:
+        widget.rotateFilter(offset.dx, offset.dy);
+        break;
+      case _Handle.resize:
+        widget.changeTopRightOffset(offset.dx, offset.dy);
+        break;
+      case _Handle.move:
+        widget.moveFilterPosition(
+            offset.dx - _grabOffset.dx, offset.dy - _grabOffset.dy);
+        break;
+      case _Handle.none:
+        break;
     }
   }
 
@@ -152,6 +157,7 @@ class _InteractiveViewerWithScaleState
       details.localPosition,
     );
     _grabOffset = Offset.zero;
+    _setPressed(_Handle.none);
     HapticFeedback.lightImpact(); // the hold registered, drag now
     int curIndex = widget.extState.selectedFilterIndex;
     if (curIndex > -1) {
@@ -176,6 +182,7 @@ class _InteractiveViewerWithScaleState
     if (selected >= 0) {
       var picked = widget.extState.positions[selected];
       _grabOffset = Offset(offset.dx - picked.posX, offset.dy - picked.posY);
+      _setPressed(_Handle.move);
       widget.moveFilterPosition(
           offset.dx - _grabOffset.dx, offset.dy - _grabOffset.dy);
     }
