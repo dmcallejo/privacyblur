@@ -62,20 +62,6 @@ jobs:
           for apk in out/*.apk; do
             echo "::notice title=$(basename "$apk")::sha256 $(sha256sum "$apk" | cut -d ' ' -f 1), $(stat -c %s "$apk") bytes"
           done
-      - name: Temporary listing to compare with an F-Droid build
-        run: |
-          java -version 2>&1 | head -n 2; ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/ndk"
-          python3 - <<'PY'
-          import zipfile, hashlib
-          z = zipfile.ZipFile('out/privacyblur-arm64-v8a.apk')
-          import base64, gzip, os, subprocess, glob
-          t = sorted(glob.glob(os.environ['ANDROID_HOME'] + '/build-tools/*/aapt2'))[-1]
-          x = subprocess.check_output([t, 'dump', 'xmltree', '--file', 'AndroidManifest.xml', 'out/privacyblur-arm64-v8a.apk'])
-          for n, d in (('manifest', x), ('assets', z.read('assets/flutter_assets/AssetManifest.bin'))):
-              b = base64.b64encode(gzip.compress(d)).decode()
-              for k in range(0, len(b), 3500):
-                  print(f'::notice title={n}{k:06d}::{b[k:k + 3500]}')
-          PY
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-foss-apks
