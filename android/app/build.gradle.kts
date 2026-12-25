@@ -87,6 +87,9 @@ android {
             // F-Droid's build server deletes this line to get an unsigned APK. It only
             // recognises a single word after the equals sign, so keep it that way.
             signingConfig = releaseSigning
+            // The git revision AGP would embed is missing in F-Droid's builds,
+            // which would make them differ from the published APKs.
+            vcsInfo.include = false
         }
     }
 }
