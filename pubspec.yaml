@@ -60,6 +60,10 @@ dev_dependencies:
 flutter:
   # generate: true
   uses-material-design: true
+  config:
+    # On by default outside the stable channel, and F-Droid checks out Flutter by
+    # tag, which has no channel. Without this its APKs differ from the published ones.
+    enable-hcpp: false
   assets:
     - lib/resources/images/
     - lib/resources/i18n/

@@ -1,0 +1,7 @@
+Erste Version von PrivacyBlur Revived, einem Fork von PrivacyBlur mit neuer App-ID, neuem Namen und Icon.
+- Eckige Bereiche drehen, Kreise mit Griff skalieren
+- Bild teilen oder Speicherort wählen
+- Merkt sich Form, Effekt und Stärke
+- Fotoauswahl ab Android 13 repariert
+- Bereiche werden nicht mehr ohne Effekt gespeichert
+- Keine Internetberechtigung, keine Kopien deiner Bilder

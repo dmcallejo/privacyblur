@@ -75,8 +75,7 @@ You can find all requirements in the [CONTRIBUTING](CONTRIBUTING.md#code-style)
 
 ## Flutter SDK Setup
 
-The app is running on Flutter SDK 2.2 and dart 2.13.
-Before working with the project, please make sure to run ``flutter upgrade``.
+Releases are built with the Flutter version pinned in `.github/workflows/release.yml`.
 
 ### Windows
 click here:
@@ -137,6 +136,21 @@ flutter pub get
 ```
 as soon as building issues appear.
 
+
+### Releases
+
+1. Raise `version` in `pubspec.yaml` (name and code) and add changelogs under
+   `fastlane/metadata/android/<locale>/changelogs/` named after the three APK version
+   codes: the code followed by 1, 2 and 3 (43 gives `431.txt`, `432.txt`, `433.txt`).
+2. Push a tag such as `v2.2.0`. The *Release* workflow builds one foss APK per ABI,
+   signs them and leaves them in a **draft** GitHub release.
+3. Check the draft and publish it. F-Droid then rebuilds the tag and compares its APKs
+   with the published ones, so do not replace files of a published release.
+
+Signing needs these repository secrets: `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` (a PKCS12 keystore, where the key
+and the store share one password). Never commit the keystore, and keep a backup:
+without it, no update can be published.
 
 ### iOS-Building
 
@@ -350,6 +364,7 @@ This is the place where one iconName can be defined and can have extra logic to 
 ### Images
 
 Images can be added here. To handle different screen resolutions with image sizes there is the possibility to add an image in x2 and x3 sizes for the referring screens.
+Avoid them in assets for now: Flutter lists the variants in file system order, so F-Droid could not reproduce our APKs.
 On dart side its enough to load it like this: ``lib/resources/images/<image_name>``. Dart handles the split between the resolutions.
 
 Currently, the app only uses the App logo which is essential on Launch-/Splash and Main-Screen. Its also recommended limiting the number of static image files, due to the fact that they extend the project size by a large amount.

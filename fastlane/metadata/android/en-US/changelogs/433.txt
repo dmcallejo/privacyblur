@@ -1,0 +1,7 @@
+First release of PrivacyBlur Revived, a fork of PrivacyBlur with a new app id, name and icon.
+- Rotate square areas, resize circles with a handle
+- Share the picture or choose where to save it
+- Remembers your last shape, effect and strength
+- Fixes picking photos on Android 13 and newer
+- Fixes areas that could be saved without their blur
+- No internet permission, no copies of your pictures kept

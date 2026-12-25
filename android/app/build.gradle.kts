@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import java.util.Properties
 
 plugins {
@@ -32,7 +33,6 @@ android {
         create("foss") {
             dimension = "flavor-type"
             applicationId = "com.dmcallejo.privacyblur"
-            versionNameSuffix = "-foss"
             resValue("string", "app_name", "PrivacyBlur Revived FOSS")
         }
         create("full") {
@@ -41,6 +41,12 @@ android {
             versionNameSuffix = "-full"
             resValue("string", "app_name", "PrivacyBlur Revived")
         }
+    }
+
+    // Google Play dependency metadata is an encrypted block that F-Droid rejects.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     lint {
@@ -67,14 +73,43 @@ android {
         }
     }
 
+    // Release key when key.properties exists, otherwise the debug key so release
+    // builds still work locally. PRIVACYBLUR_UNSIGNED leaves the APK unsigned,
+    // for the release workflow, which signs it in a separate job.
+    val releaseSigning = when {
+        System.getenv("PRIVACYBLUR_UNSIGNED") == "true" -> null
+        keystorePropertiesFile.exists() -> signingConfigs.getByName("release")
+        else -> signingConfigs.getByName("debug")
+    }
+
     buildTypes {
         release {
-            // Sign with the release key when key.properties exists, otherwise
-            // fall back to the debug key so release builds still work locally.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // F-Droid's build server deletes this line to get an unsigned APK. It only
+            // recognises a single word after the equals sign, so keep it that way.
+            signingConfig = releaseSigning
+            // The git revision AGP would embed is missing in F-Droid's builds,
+            // which would make them differ from the published APKs.
+            vcsInfo.include = false
+        }
+    }
+}
+
+// One version code per ABI for `--split-per-abi` builds: 43 gives 431, 432 and 433.
+// F-Droid orders versions by code, so all APKs of a release must sort together,
+// which Flutter's default (ABI * 1000 + code) does not do. The F-Droid recipe
+// (VercodeOperation) relies on these numbers.
+val baseVersionCode = flutter.versionCode
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abiDigit = when (output.filters.find { it.filterType == ABI }?.identifier) {
+                "armeabi-v7a" -> 1
+                "arm64-v8a" -> 2
+                "x86_64" -> 3
+                else -> null
+            }
+            if (abiDigit != null) {
+                output.versionCode.set(baseVersionCode * 10 + abiDigit)
             }
         }
     }
