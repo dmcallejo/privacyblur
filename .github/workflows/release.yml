@@ -62,6 +62,19 @@ jobs:
           for apk in out/*.apk; do
             echo "::notice title=$(basename "$apk")::sha256 $(sha256sum "$apk" | cut -d ' ' -f 1), $(stat -c %s "$apk") bytes"
           done
+      - name: Temporary listing to compare with an F-Droid build
+        run: |
+          java -version 2>&1 | head -n 2; ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/ndk"
+          python3 - <<'PY'
+          import zipfile, hashlib
+          z = zipfile.ZipFile('out/privacyblur-arm64-v8a.apk')
+          rows = [f'{i.CRC:08x} {i.file_size} {i.compress_size} {i.filename}' for i in z.infolist()]
+          big = [r for r in rows if ' res/' not in r and '.version' not in r and 'LICENSE' not in r]
+          rest = [r for r in rows if r not in big]
+          print('::notice title=rest::' + hashlib.sha256('\n'.join(rest).encode()).hexdigest() + f' {len(rest)}')
+          for n in range(0, len(big), 30):
+              print(f'::notice title=list{n}::' + '%0A'.join(big[n:n + 30]))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-foss-apks
