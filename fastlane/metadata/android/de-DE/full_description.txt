@@ -1,12 +1,15 @@
-PrivacyBlur hat genau eine Aufgabe, und die erfüllt unsere App sehr gut: Bereiche von Bildern schnell und unkompliziert verpixeln oder verschwimmen lassen; Kinder, Gesichter, Dokumente, Nummern, Namen usw. Mit PrivacyBlur an Deiner Seite kannst Deine Bilder teilen, ohne Dir Sorgen um sensible Bereiche machen zu müssen.
+PrivacyBlur Revived hat genau eine Aufgabe, und die erfüllt unsere App sehr gut: Bereiche von Bildern schnell und unkompliziert verpixeln oder verschwimmen lassen; Kinder, Gesichter, Dokumente, Nummern, Namen usw. Mit PrivacyBlur Revived an Deiner Seite kannst Deine Bilder teilen, ohne Dir Sorgen um sensible Bereiche machen zu müssen.
 
-Die App kann automatisch Gesichter erkennen. Das geschieht auf deinem Gerät, die Bilder werden auf keinen Server hochgeladen.
+Alles geschieht auf deinem Gerät. Die App hat keine Internetberechtigung, deine Bilder können also nirgendwohin gesendet werden.
 
 Keine In-App-Käufe. Keine Werbung. Kein Wasserzeichen. Keine Umstände. Für immer kostenlos, weil Privatsphäre nichts kosten sollte.
 
 Funktionen:
    - Verpixeln und verschwimmen lassen
-   - Gesichter können automatisch erkannt werden
    - Stärke des Effekts fein einstellbar
-   - Runde und eckige Bereiche
-   - Die Bilder werden in deiner Sammlung abgelegt
+   - Runde und eckige Bereiche, eckige lassen sich drehen
+   - Merkt sich Form, Effekt und Stärke
+   - Speichern in der Galerie oder in einem Ordner deiner Wahl
+   - Teilen mit anderen Apps
+
+PrivacyBlur Revived ist ein von der Community gepflegter Fork von PrivacyBlur der MATHEMA GmbH.

@@ -1,0 +1,106 @@
+name: Release
+
+# Pull requests only check that the split APKs build. A tag such as v2.2.0 also
+# signs them and leaves them in a draft GitHub release for a person to publish.
+# F-Droid rebuilds the tag and compares the result with those APKs, so its recipe
+# mirrors the build job: same Flutter version (read from this file), Java version,
+# folder (/home/runner/work/privacyblur/privacyblur) and pub cache location.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['android/**', 'lib/**', 'pubspec.*', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned foss APKs
+    runs-on: ubuntu-latest
+    env:
+      PUB_CACHE: ${{ github.workspace }}/.pub-cache
+      PRIVACYBLUR_UNSIGNED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+      - name: The tag must match the version in pubspec.yaml
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n -E 's/^version: (.+)\+.*/\1/p' pubspec.yaml)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME, pubspec $version"; exit 1; }
+      - run: flutter config --no-analytics
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release --flavor foss -t lib/main_foss.dart --split-per-abi
+      - name: Check version codes, permissions and signature
+        run: |
+          code=$(sed -n -E 's/^version: .+\+([0-9]+)/\1/p' pubspec.yaml)
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          mkdir out
+          i=0
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            i=$((i + 1))
+            apk=build/app/outputs/flutter-apk/app-$abi-foss-release.apk
+            "$tools/aapt2" dump badging "$apk" | tee badging.txt | head -n 1
+            grep -q "versionCode='$code$i'" badging.txt || { echo "::error::$abi: expected version code $code$i"; exit 1; }
+            if grep -Eq 'permission.*(INTERNET|ACCESS_NETWORK_STATE)' badging.txt; then
+              echo "::error::$abi requests a network permission"; exit 1
+            fi
+            if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
+              echo "::error::$abi is already signed"; exit 1
+            fi
+            cp "$apk" "out/privacyblur-$abi.apk"
+          done
+          sha256sum out/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-foss-apks
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Sign and draft the release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-foss-apks
+          path: out
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::The signing secrets are not set, see Releases in README.md"; exit 1; }
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          keystore="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$keystore"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          for apk in out/*.apk; do
+            "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+              --alignment-preserved "$apk"
+            "$tools/apksigner" verify --print-certs "$apk" | grep 'SHA-256'
+          done
+          rm -f out/*.idsig
+      - name: Draft the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(sed -n -E 's/^version: .+\+([0-9]+)/\1/p' pubspec.yaml)
+          gh release create "$GITHUB_REF_NAME" out/*.apk --draft --verify-tag \
+            --title "PrivacyBlur Revived ${GITHUB_REF_NAME#v}" \
+            --notes-file "fastlane/metadata/android/en-US/changelogs/${code}2.txt"

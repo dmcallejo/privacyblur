@@ -75,8 +75,7 @@ You can find all requirements in the [CONTRIBUTING](CONTRIBUTING.md#code-style)
 
 ## Flutter SDK Setup
 
-The app is running on Flutter SDK 2.2 and dart 2.13.
-Before working with the project, please make sure to run ``flutter upgrade``.
+Releases are built with the Flutter version pinned in `.github/workflows/release.yml`.
 
 ### Windows
 click here:
@@ -137,6 +136,21 @@ flutter pub get
 ```
 as soon as building issues appear.
 
+
+### Releases
+
+1. Raise `version` in `pubspec.yaml` (name and code) and add changelogs under
+   `fastlane/metadata/android/<locale>/changelogs/` named after the three APK version
+   codes: the code followed by 1, 2 and 3 (43 gives `431.txt`, `432.txt`, `433.txt`).
+2. Push a tag such as `v2.2.0`. The *Release* workflow builds one foss APK per ABI,
+   signs them and leaves them in a **draft** GitHub release.
+3. Check the draft and publish it. F-Droid then rebuilds the tag and compares its APKs
+   with the published ones, so do not replace files of a published release.
+
+Signing needs these repository secrets: `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` (a PKCS12 keystore, where the key
+and the store share one password). Never commit the keystore, and keep a backup:
+without it, no update can be published.
 
 ### iOS-Building
 
