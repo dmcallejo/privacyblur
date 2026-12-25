@@ -2,6 +2,9 @@
   "app_name": "PrivacyBlur",
   "buttons": {
     "save": "Save",
+    "save_gallery": "Save to gallery",
+    "save_file": "Choose where to save…",
+    "share": "Share",
     "apply": "Apply",
     "accept": "Accept",
     "preview": "Preview",
@@ -27,6 +30,7 @@
       "target_directory": "Target directory not exists",
       "photo_permissions": "PrivacyBlur needs full access to your photos to function.\nGo to the settings to grant the app your permission.",
       "file_system": "Filesystem exception",
+      "share": "The picture could not be shared",
       "no_image": "Image was not selected",
       "problem_img_read": "Problem reading the image.\nFile does not exist?",
       "img_format": "Problem with the file format.\nIs this an image?",
@@ -58,7 +62,7 @@
       "help0": "1. Tap over the area to modify",
       "help1": "2. You can move the area using tap and hold",
       "help2": "3. Setup the effect as desired",
-      "help3": "4. Tap Save to save the effect and export the image"
+      "help3": "4. Use the icons at the top to save or share the image"
     }
   },
   "layout_configs": {

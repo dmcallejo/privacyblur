@@ -65,17 +65,22 @@ class ImageOperationsHelper {
     return imageFilter.getImage();
   }
 
-  Future<void> saveImage(
-      ImageStateScreen blocState, ImgTools imgTools, bool needOverride) async {
+  /// JPEG of the image as shown on screen, blurred areas included. The areas
+  /// stay editable until [commit] is called.
+  Uint8List encodeImage(ImageStateScreen blocState, ImgTools imgTools) {
+    // Areas touched just before may still wait for the delayed redraw. Without
+    // this they would be exported unblurred.
+    filterInArea(blocState.positions, blocState.maxPower);
+    return imgTools.encodeJpeg(imageFilter.imageWidth(),
+        imageFilter.imageHeight(), imageFilter.getImageARGB32());
+  }
+
+  /// merges the blurred areas into the image
+  void commit(ImageStateScreen blocState) {
     imageFilter.transactionCommit();
     blocState.resetSelection();
-    blocState.image = await imageFilter.getImage();
-    blocState.isImageSaved = await imgTools.save2Gallery(
-        imageFilter.imageWidth(),
-        imageFilter.imageHeight(),
-        imageFilter.getImageARGB32(),
-        needOverride);
-    imageFilter.transactionCancel();
+    blocState.hasCommittedChanges = true;
+    blocState.isImageSaved = true;
   }
 
   void transactionCancel() => imageFilter.transactionCancel();

@@ -70,7 +70,8 @@ You can find all requirements in the [CONTRIBUTING](CONTRIBUTING.md#code-style)
 - Blur / Pixelate effect
 - Fine / coarse grain effect
 - Round / Square area
-- Export to your camera roll
+- Export to your camera roll or to a folder of your choice
+- Share with other apps
 
 ## Flutter SDK Setup
 

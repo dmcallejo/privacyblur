@@ -7,6 +7,12 @@ class Keys {
 
   static const String Buttons_Save = 'buttons.save';
 
+  static const String Buttons_Save_Gallery = 'buttons.save_gallery';
+
+  static const String Buttons_Save_File = 'buttons.save_file';
+
+  static const String Buttons_Share = 'buttons.share';
+
   static const String Buttons_Apply = 'buttons.apply';
 
   static const String Buttons_Accept = 'buttons.accept';
@@ -55,6 +61,8 @@ class Keys {
 
   static const String Messages_Errors_File_System =
       'messages.errors.file_system';
+
+  static const String Messages_Errors_Share = 'messages.errors.share';
 
   static const String Messages_Errors_No_Image = 'messages.errors.no_image';
 

@@ -181,7 +181,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           widget.router
               .openImageRoute(context, pickedFile.path)
               .then((value) {
-            TempCleaner.clear();
+            TempCleaner.clear(keepShared: true);
             if (mounted) setState(() {});
           });
         } else {

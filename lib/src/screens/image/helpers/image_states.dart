@@ -30,7 +30,15 @@ class ImageStateScreen extends ImageStateBase {
   int selectedFilterIndex = -1;
   bool resizeFilterMode = false;
   bool rotateFilterMode = false;
+
+  /// saved to the gallery at least once, so it can be replaced there
   bool savedOnce = false;
+
+  /// blurred areas were already merged into the image by saving it
+  bool hasCommittedChanges = false;
+
+  /// the image is being saved or prepared for sharing
+  bool isExporting = false;
 
   // maybe remove from bloc in next version. ...Why?
   bool get hasSelection {
@@ -40,6 +48,9 @@ class ImageStateScreen extends ImageStateBase {
   bool get isImageSelected => getSelectedPosition() == null;
 
   bool isImageSaved = false;
+
+  bool get canShare => !isImageSaved || hasCommittedChanges;
+
   EditTool activeTool = EditTool.EditSize;
   int maxRadius = 300; //will be changed once on image set
   int maxPower = 50; //will be changed once on image set
@@ -122,6 +133,8 @@ class ImageStateScreen extends ImageStateBase {
       ..rotateFilterMode = rotateFilterMode
       ..positions = [...positions]
       ..savedOnce = savedOnce
+      ..hasCommittedChanges = hasCommittedChanges
+      ..isExporting = isExporting
       ..maxRadius = maxRadius;
     return newImageStateScreen;
   }

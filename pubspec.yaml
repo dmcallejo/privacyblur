@@ -44,6 +44,7 @@ dependencies:
   file_picker: ^13.4.0
   gal: ^3.0.1
   easy_localization: ^3.0.8
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

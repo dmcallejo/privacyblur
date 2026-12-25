@@ -14,12 +14,14 @@ import 'package:privacyblur/src/screens/image/widgets/image_viewer.dart';
 import 'package:privacyblur/src/utils/flavors.dart';
 import 'package:privacyblur/src/utils/image_filter/helpers/filter_result.dart';
 import 'package:privacyblur/src/utils/layout_config.dart';
+import 'package:privacyblur/src/widgets/action_sheet_builder.dart';
 import 'package:privacyblur/src/widgets/adaptive_widgets_builder.dart';
 import 'package:privacyblur/src/widgets/message_bar.dart';
 import 'package:privacyblur/src/widgets/theme/icons_provider.dart';
 import 'package:privacyblur/src/widgets/theme/theme_provider.dart';
 
 import 'image_bloc.dart';
+import 'widgets/export_actions.dart';
 import 'widgets/help_widget.dart';
 import 'widgets/image_tools.dart';
 import 'widgets/screen_rotation.dart';
@@ -81,10 +83,8 @@ class ImageScreen extends StatelessWidget with AppMessages {
                   if (AppTheme.isDesktop)
                     LayoutConfig.desktop.updateMenu(key: UniqueKey());
                 }
-                final imgNotSaved =
-                    (state is ImageStateScreen && (!state.isImageSaved));
-                final imgSavedOnce =
-                    (state is ImageStateScreen && state.savedOnce);
+                final isExporting =
+                    state is ImageStateScreen && state.isExporting;
                 final noSelectedPosition = (state is ImageStateScreen &&
                     state.getSelectedPosition() == null);
                 final fabBottom = internalLayout.landscapeMode
@@ -96,9 +96,11 @@ class ImageScreen extends StatelessWidget with AppMessages {
                     onBackPressed: () => _onBack(context, state),
                     context: context,
                     title: '',
-                    actions: _actionsIcon(context, imgNotSaved, imgSavedOnce),
+                    actions: _exportActions(context, state),
                     body: SafeArea(
-                      child: _buildHomeBody(context, state),
+                      child: AbsorbPointer(
+                          absorbing: isExporting,
+                          child: _buildHomeBody(context, state)),
                     ),
                     floatingActionButton: (noSelectedPosition &&
                             BuildFlavor.hasFaceDetection)
@@ -106,8 +108,9 @@ class ImageScreen extends StatelessWidget with AppMessages {
                             padding:
                                 EdgeInsets.fromLTRB(0, 0, fabRight, fabBottom),
                             child: FloatingActionButton(
-                              onPressed: () =>
-                                  _bloc.add(ImageEventDetectFaces()),
+                              onPressed: isExporting
+                                  ? null
+                                  : () => _bloc.add(ImageEventDetectFaces()),
                               child: Icon(
                                 AppIcons.face,
                                 size: 35,
@@ -170,27 +173,46 @@ class ImageScreen extends StatelessWidget with AppMessages {
     }
   }
 
-  List<Widget> _actionsIcon(
-      BuildContext context, bool imgNotSaved, bool wasSavedOnce) {
-    if (imgNotSaved) {
-      return <Widget>[
-        TextButtonBuilder.build(
-            color: AppTheme.appBarToolColor(context),
-            text: translate(Keys.Buttons_Save),
-            onPressed: () async {
-              bool? ovr = true;
-              if (wasSavedOnce) {
-                ovr = await AppConfirmationBuilder.buildWithNull(context,
-                    message: translate(Keys.Messages_Infos_Override_Image),
-                    acceptTitle: translate(Keys.Buttons_Override_Yes),
-                    rejectTitle: translate(Keys.Buttons_Override_No));
-                if (ovr == null) return;
-              }
-              _bloc.add(ImageEventSave2Disk(ovr));
-            })
-      ];
+  List<Widget> _exportActions(BuildContext context, ImageStateBase? state) {
+    if (state is! ImageStateScreen) return <Widget>[const SizedBox()];
+    return <Widget>[
+      ExportActions(
+          showSave: !state.isImageSaved,
+          showShare: ExportActions.isShareSupported && state.canShare,
+          enabled: !state.isExporting,
+          onSave: () => _onSave(context, state.savedOnce),
+          onShare: (origin) => _bloc.add(ImageEventShare(origin)))
+    ];
+  }
+
+  Future<void> _onSave(BuildContext context, bool wasSavedOnce) async {
+    // Desktop systems have no photo library, their save dialog is enough.
+    SaveTarget? target = SaveTarget.file;
+    if (!AppTheme.isDesktop) {
+      target = await AppActionSheetBuilder.build<SaveTarget>(context,
+          items: [
+            ActionSheetItem(
+                value: SaveTarget.gallery,
+                icon: AppIcons.gallery,
+                title: translate(Keys.Buttons_Save_Gallery)),
+            ActionSheetItem(
+                value: SaveTarget.file,
+                icon: AppIcons.folder,
+                title: translate(Keys.Buttons_Save_File)),
+          ],
+          cancelTitle: translate(Keys.Buttons_Cancel));
     }
-    return <Widget>[const SizedBox()];
+    if (target == null) return;
+    bool? override = true;
+    if (target == SaveTarget.gallery && wasSavedOnce) {
+      if (!context.mounted) return;
+      override = await AppConfirmationBuilder.buildWithNull(context,
+          message: translate(Keys.Messages_Infos_Override_Image),
+          acceptTitle: translate(Keys.Buttons_Override_Yes),
+          rejectTitle: translate(Keys.Buttons_Override_No));
+      if (override == null) return;
+    }
+    _bloc.add(ImageEventSave2Disk(target, needOverride: override));
   }
 
   Widget drawImageToolbar(BuildContext context, ImageStateScreen state,

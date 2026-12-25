@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as img_tools;
+import 'dart:ui' show Rect;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -11,11 +12,15 @@ import 'package:image/image.dart' as img_external;
 import 'package:gal/gal.dart';
 import 'package:image_size_getter/file_input.dart';
 import 'package:image_size_getter/image_size_getter.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:privacyblur/src/screens/image/helpers/constants.dart';
+import 'package:privacyblur/src/utils/temp_cleaner.dart';
 import 'package:privacyblur/src/widgets/theme/theme_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+enum ExportResult { success, cancelled, failed }
 
 class ImgTools {
+  static const _jpegMimeType = 'image/jpeg';
+
   int srcWidth = 0;
   int srcHeight = 0;
   bool scaled = false;
@@ -56,35 +61,67 @@ class ImgTools {
     }
   }
 
-  Future<bool> save2Gallery(
-      int width, int height, Uint32List raw, bool needOverride) async {
-    bool saved = false;
-    String fileName;
+  /// The result is encoded from raw pixels, so no EXIF data (location, camera,
+  /// date) of the original photo ends up in it.
+  Uint8List encodeJpeg(int width, int height, Uint32List raw) =>
+      img_external.encodeJpg(img_external.Image.fromBytes(
+          width: width, height: height, bytes: raw.buffer, numChannels: 4));
 
+  /// Writes the image to the photo library (mobile only).
+  Future<ExportResult> save2Gallery(Uint8List jpeg, bool needOverride) async {
     try {
-      String? selectedDirectory; // desktop only
-      if (AppTheme.isDesktop) {
-        selectedDirectory = await FilePicker.getDirectoryPath();
-      }
-      String? temporaryDirectoryPath = (await getTemporaryDirectory()).path;
-      fileName = _createFileName(needOverride);
-      Uint8List imageBytes = Uint8List.fromList(img_external
-          .encodeJpg(img_external.Image.fromBytes(
-              width: width, height: height, bytes: raw.buffer, numChannels: 4)));
-      saved = await _writeFile(
-          bytes: imageBytes,
-          tempDir: temporaryDirectoryPath,
-          newPath: selectedDirectory,
-          fileName: fileName);
+      await Gal.putImageBytes(jpeg, name: _createFileName(needOverride));
       _saveCount++;
+      return ExportResult.success;
     } catch (err) {
-      if (kDebugMode) {
-        print(err.toString());
-      }
+      return _failed(err);
     }
-
-    return saved;
   }
+
+  /// Lets the user pick folder and file name in the system save dialog.
+  Future<ExportResult> save2File(Uint8List jpeg) async {
+    try {
+      final Uri? saved = await FilePicker.saveFile(
+          fileName: _exportFileName(), bytes: jpeg, mimeType: _jpegMimeType);
+      return saved == null ? ExportResult.cancelled : ExportResult.success;
+    } catch (err) {
+      return _failed(err);
+    }
+  }
+
+  /// Writes the file handed over to other apps by [shareFile]. It has to
+  /// outlive the share sheet, because the receiving app may read it later;
+  /// see [TempCleaner] for when it is removed.
+  Future<File> createShareFile(Uint8List jpeg) async {
+    final Directory directory = await TempCleaner.emptyShareDirectory();
+    final File file = File('${directory.path}/${_exportFileName()}');
+    return file.writeAsBytes(jpeg, flush: true);
+  }
+
+  /// Opens the system share sheet. [origin] is where it is anchored on iPad
+  /// and macOS.
+  Future<ExportResult> shareFile(File file, Rect? origin) async {
+    try {
+      final ShareResult result = await SharePlus.instance.share(ShareParams(
+          files: [XFile(file.path, mimeType: _jpegMimeType)],
+          sharePositionOrigin: origin));
+      return result.status == ShareResultStatus.dismissed
+          ? ExportResult.cancelled
+          : ExportResult.success;
+    } catch (err) {
+      return _failed(err);
+    }
+  }
+
+  ExportResult _failed(Object err) {
+    if (kDebugMode) {
+      print(err.toString());
+    }
+    return ExportResult.failed;
+  }
+
+  String _exportFileName() =>
+      'blur${DateTime.now().millisecondsSinceEpoch}.jpg';
 
   String _createFileName(bool needOverride) {
     String fileName = saveFileName;
@@ -94,44 +131,6 @@ class ImgTools {
           DateTime.now().millisecondsSinceEpoch.toString();
     }
     return fileName;
-  }
-
-  Future<bool> _writeFile(
-      {required Uint8List bytes,
-      required String tempDir,
-      required String? newPath,
-      required String fileName}) async {
-    bool saved = false;
-
-    if (AppTheme.isDesktop) {
-      File image = await _imageToFile(bytes: bytes, directoryPath: tempDir);
-      await image.copy('$newPath/$fileName.jpg');
-      saved = true;
-    } else {
-      Directory directory = Directory(tempDir);
-      try {
-        directory.create(recursive: true);
-        // The bytes are already JPEG encoded (see save2Gallery).
-        await Gal.putImageBytes(bytes, name: fileName);
-        saved = true;
-      } catch (e) {
-        if (kDebugMode) {
-          print(e.toString());
-        }
-      }
-    }
-
-    return saved;
-  }
-
-  Future<File> _imageToFile(
-      {required Uint8List bytes,
-      required String directoryPath,
-      String ext = "jpg"}) async {
-    File file = File('$directoryPath/blur.$ext');
-    await file.writeAsBytes(
-        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));
-    return file;
   }
 
   Future<img_tools.Image> _readFile(File file) async {

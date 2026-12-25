@@ -43,6 +43,7 @@ class ImageBloc extends Bloc<ImageEventBase, ImageStateBase?> {
     on<ImageEventExistingFilterSelected>(selectFilterIndex);
     on<ImageEventCurrentFilterDelete>(deleteFilterIndex);
     on<ImageEventSave2Disk>(saveImage);
+    on<ImageEventShare>(shareImage);
     on<ImageEventFilterPixelate>(filterTypeChanged);
     on<ImageEventShapeRounded>(filterShapeChanged);
     on<ImageEventDetectFaces>(detectFaces);
@@ -89,18 +90,63 @@ class ImageBloc extends Bloc<ImageEventBase, ImageStateBase?> {
 
   FutureOr<void> saveImage(
       ImageEventSave2Disk event, Emitter<ImageStateBase?> emit) async {
-    _blocState.resizeFilterMode = false;
-    _blocState.rotateFilterMode = false;
-    await imageOperationsHelper.saveImage(
-        _blocState, imgTools, event.needOverride);
-    if (_blocState.isImageSaved) {
-      _blocState.savedOnce = true;
+    if (_blocState.isExporting) return;
+    _startExport(emit);
+    var result = ExportResult.failed;
+    try {
+      final jpeg = imageOperationsHelper.encodeImage(_blocState, imgTools);
+      result = event.target == SaveTarget.gallery
+          ? await imgTools.save2Gallery(jpeg, event.needOverride)
+          : await imgTools.save2File(jpeg);
+    } catch (_) {
+      // reported below as a failure
+    }
+    if (result == ExportResult.success) {
+      imageOperationsHelper.commit(_blocState);
+      if (event.target == SaveTarget.gallery) _blocState.savedOnce = true;
       emit(ImageStateFeedback(Keys.Messages_Infos_Success_Saved,
           messageType: MessageBarType.information));
-    } else {
+    } else if (result == ExportResult.failed) {
       emit(ImageStateFeedback(Keys.Messages_Errors_File_System,
           messageType: MessageBarType.failure));
     }
+    await _finishExport(emit);
+  }
+
+  /// Sharing does not count as saving: areas stay editable and leaving the
+  /// screen still asks about unsaved changes.
+  FutureOr<void> shareImage(
+      ImageEventShare event, Emitter<ImageStateBase?> emit) async {
+    if (_blocState.isExporting) return;
+    _startExport(emit);
+    File? file;
+    try {
+      file = await imgTools.createShareFile(
+          imageOperationsHelper.encodeImage(_blocState, imgTools));
+    } catch (_) {
+      // reported below as a failure
+    }
+    // Editing is unlocked before the sheet opens, not every platform reports
+    // reliably when it is closed.
+    await _finishExport(emit);
+    if (file == null ||
+        await imgTools.shareFile(file, event.origin) == ExportResult.failed) {
+      emit(ImageStateFeedback(Keys.Messages_Errors_Share,
+          messageType: MessageBarType.failure));
+    }
+  }
+
+  void _startExport(Emitter<ImageStateBase?> emit) {
+    _deferredFuture?.cancel();
+    _blocState.isExporting = true;
+    emit(_blocState.clone());
+  }
+
+  Future<void> _finishExport(Emitter<ImageStateBase?> emit) async {
+    _blocState.image = await imageOperationsHelper.getImage();
+    _blocState.resizeFilterMode = false;
+    _blocState.rotateFilterMode = false;
+    _blocState.isExporting = false;
     emit(_blocState.clone());
   }
 
