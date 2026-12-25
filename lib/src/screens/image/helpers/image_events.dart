@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import 'package:privacyblur/src/screens/image/helpers/image_states.dart';
 
 class ImageEventBase {}
@@ -71,11 +73,24 @@ class ImageEventPositionChanged extends ImageEventBase {
   ImageEventPositionChanged(this.x, this.y);
 }
 
+enum SaveTarget { gallery, file }
+
 /// save image on disk clicked
 class ImageEventSave2Disk extends ImageEventBase {
+  final SaveTarget target;
+
+  /// replace the picture saved before, only used for [SaveTarget.gallery]
   final bool needOverride;
 
-  ImageEventSave2Disk(this.needOverride);
+  ImageEventSave2Disk(this.target, {this.needOverride = true});
+}
+
+/// share image clicked
+class ImageEventShare extends ImageEventBase {
+  /// place of the share button on the screen
+  final Rect? origin;
+
+  ImageEventShare(this.origin);
 }
 
 /// image rotate filter area: handle dragged to the point

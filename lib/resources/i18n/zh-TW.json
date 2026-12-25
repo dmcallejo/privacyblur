@@ -2,6 +2,9 @@
   "app_name": "PrivacyBlur",
   "buttons": {
     "save": "儲存",
+    "save_gallery": "儲存至圖庫",
+    "save_file": "選擇儲存位置…",
+    "share": "分享",
     "apply": "套用",
     "accept": "接受",
     "preview": "預覽",
@@ -27,6 +30,7 @@
       "target_directory": "目標路徑並不存在",
       "photo_permissions": "PrivacyBlur 需要您的檔案權限才能使用\n請至設定允許本應用程式的檔案權限。",
       "file_system": "檔案系統例外",
+      "share": "無法分享圖片",
       "no_image": "尚未選取圖片",
       "problem_img_read": "無法載入圖片。\n這個檔案還存在嗎？",
       "img_format": "圖片格式有誤。\n這是張圖片嗎？",
@@ -58,7 +62,7 @@
       "help0": "1. 點選您想要更改的區域",
       "help1": "2. 您可透過拖拉選擇您所想要的區域",
       "help2": "3. 選擇您想要的特效",
-      "help3": "4. 點選儲存以儲存您的圖片"
+      "help3": "4. 使用上方圖示儲存或分享您的圖片"
     }
   },
   "layout_configs": {

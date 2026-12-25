@@ -2,6 +2,9 @@
   "app_name": "PrivacyBlur",
   "buttons": {
     "save": "Speichern",
+    "save_gallery": "In der Galerie speichern",
+    "save_file": "Speicherort wählen…",
+    "share": "Teilen",
     "apply": "Anwenden",
     "accept": "Akzeptieren",
     "preview": "Vorschau",
@@ -27,6 +30,7 @@
       "target_directory": "Zielverzeichnis nicht vorhanden",
       "photo_permissions": "PrivacyBlur muss auf deine Fotos zugreifen, um zu funktionieren.\nGehe in die Einstellungen, um der App die Erlaubnis zu erteilen.",
       "file_system": "Dateisystem-Ausnahme",
+      "share": "Das Bild konnte nicht geteilt werden",
       "no_image": "Bild wurde nicht ausgewählt",
       "problem_img_read": "Problem beim Lesen eines Bildes.\nDatei nicht vorhanden?",
       "img_format": "Problem mit dem Dateiformat.\nIst dies ein Bild?",
@@ -58,7 +62,7 @@
       "help0": "1. Tippe auf den zu ändernden Bereich",
       "help1": "2. Du kannst den Bereich mit Tippen und Halten verschieben",
       "help2": "3. Stelle den Effekt wie gewünscht ein",
-      "help3": "4. Tippe auf Speichern, um den Effekt zu speichern und das Bild zu exportieren"
+      "help3": "4. Speichere oder teile das Bild mit den Symbolen oben"
     }
   },
   "layout_configs": {

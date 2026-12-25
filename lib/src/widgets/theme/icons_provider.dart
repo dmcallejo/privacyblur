@@ -9,6 +9,21 @@ class AppIcons {
     return Icons.save_alt_outlined;
   }
 
+  static IconData get share {
+    if (AppTheme.isCupertino) return CupertinoIcons.share;
+    return Icons.share_outlined;
+  }
+
+  static IconData get gallery {
+    if (AppTheme.isCupertino) return CupertinoIcons.photo;
+    return Icons.photo_library_outlined;
+  }
+
+  static IconData get folder {
+    if (AppTheme.isCupertino) return CupertinoIcons.folder;
+    return Icons.folder_outlined;
+  }
+
   static IconData get type {
     return PrivacyBlurIcons.type;
   }

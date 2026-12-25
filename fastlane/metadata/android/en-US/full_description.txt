@@ -9,4 +9,5 @@ Features:
    - Faces can be detected automatically
    - Fine / coarse grain effect
    - Round / Square area
-   - Export to your camera roll
+   - Export to your camera roll or to a folder of your choice
+   - Share with other apps
