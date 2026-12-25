@@ -92,13 +92,15 @@ jobs:
           keystore="$RUNNER_TEMP/release.p12"
           trap 'rm -f "$keystore"' EXIT
           echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          # F-Droid copies this signature onto its own build, so signing must not
+          # move or add files: keep the alignment and skip the v1 (JAR) signature,
+          # which Android 7 and newer do not need.
           for apk in out/*.apk; do
             "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
               --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
-              --alignment-preserved "$apk"
+              --alignment-preserved --v1-signing-enabled false --v4-signing-enabled false "$apk"
             "$tools/apksigner" verify --print-certs "$apk" | grep 'SHA-256'
           done
-          rm -f out/*.idsig
       - name: Draft the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

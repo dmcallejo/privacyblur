@@ -364,6 +364,7 @@ This is the place where one iconName can be defined and can have extra logic to 
 ### Images
 
 Images can be added here. To handle different screen resolutions with image sizes there is the possibility to add an image in x2 and x3 sizes for the referring screens.
+Avoid them in assets for now: Flutter lists the variants in file system order, so F-Droid could not reproduce our APKs.
 On dart side its enough to load it like this: ``lib/resources/images/<image_name>``. Dart handles the split between the resolutions.
 
 Currently, the app only uses the App logo which is essential on Launch-/Splash and Main-Screen. Its also recommended limiting the number of static image files, due to the fact that they extend the project size by a large amount.
