@@ -58,7 +58,10 @@ jobs:
             fi
             cp "$apk" "out/privacyblur-$abi.apk"
           done
-          sha256sum out/*.apk
+          # Shown on the run page, to compare with an F-Droid build of the same commit.
+          for apk in out/*.apk; do
+            echo "::notice title=$(basename "$apk")::sha256 $(sha256sum "$apk" | cut -d ' ' -f 1), $(stat -c %s "$apk") bytes"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-foss-apks
