@@ -38,4 +38,18 @@ void main() {
     expect(f.getVisibleRadius(), 20);
     expect(f.getResizingAreaPosition().dx.isNaN, isFalse);
   });
+
+  group('handle size', handleSizeTests);
+}
+
+void handleSizeTests() {
+  test('handle touch area shrinks on small shapes', () {
+    var f = _circle();
+    f.radiusRatio = 0.5; // 50 px radius, big
+    expect(f.getResizingAreaClickRect(1).width, 44);
+    f.radiusRatio = 0.1; // 10 px radius, 20 px wide
+    expect(f.getResizingAreaClickRect(1).width, 12); // never below drawn size
+    f.radiusRatio = 0.3; // 30 px radius
+    expect(f.getResizingAreaClickRect(1).width, 30);
+  });
 }
