@@ -68,12 +68,13 @@ jobs:
           python3 - <<'PY'
           import zipfile, hashlib
           z = zipfile.ZipFile('out/privacyblur-arm64-v8a.apk')
-          rows = [f'{i.CRC:08x} {i.file_size} {i.compress_size} {i.filename}' for i in z.infolist()]
-          big = [r for r in rows if ' res/' not in r and '.version' not in r and 'LICENSE' not in r]
-          rest = [r for r in rows if r not in big]
-          print('::notice title=rest::' + hashlib.sha256('\n'.join(rest).encode()).hexdigest() + f' {len(rest)}')
-          for n in range(0, len(big), 30):
-              print(f'::notice title=list{n}::' + '%0A'.join(big[n:n + 30]))
+          import base64, gzip, os, subprocess, glob
+          t = sorted(glob.glob(os.environ['ANDROID_HOME'] + '/build-tools/*/aapt2'))[-1]
+          x = subprocess.check_output([t, 'dump', 'xmltree', '--file', 'AndroidManifest.xml', 'out/privacyblur-arm64-v8a.apk'])
+          for n, d in (('manifest', x), ('assets', z.read('assets/flutter_assets/AssetManifest.bin'))):
+              b = base64.b64encode(gzip.compress(d)).decode()
+              for k in range(0, len(b), 3500):
+                  print(f'::notice title={n}{k:06d}::{b[k:k + 3500]}')
           PY
       - uses: actions/upload-artifact@v4
         with:
